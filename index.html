@@ -1,0 +1,1339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smile Fashion Store</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<style>
+:root {
+  --pink: #ff4d6d;
+  --pink-deep: #e6294a;
+  --pink-light: #fff0f3;
+  --pink-mid: #ffc2cf;
+  --pink-pale: #ffd6e0;
+  --dark: #1a0608;
+  --gray: #7a6568;
+  --gray-light: #f5eef0;
+  --white: #fffafb;
+  --font-serif: 'Playfair Display', Georgia, serif;
+  --font-sans: 'DM Sans', system-ui, sans-serif;
+  --radius: 16px;
+  --radius-sm: 8px;
+  --shadow: 0 4px 24px rgba(255,77,109,0.10);
+  --shadow-hover: 0 12px 40px rgba(255,77,109,0.20);
+  --transition: all 0.3s cubic-bezier(0.4,0,0.2,1);
+}
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { font-family: var(--font-sans); background: var(--white); color: var(--dark); overflow-x: hidden; }
+img { max-width: 100%; }
+button { cursor: pointer; font-family: var(--font-sans); border: none; outline: none; }
+input, select, textarea { font-family: var(--font-sans); outline: none; border: none; }
+a { text-decoration: none; color: inherit; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--pink-light); }
+::-webkit-scrollbar-thumb { background: var(--pink-mid); border-radius: 3px; }
+
+/* Product placeholder */
+.product-img-placeholder {
+  width: 100%; aspect-ratio: 3/4;
+  background: repeating-linear-gradient(
+    45deg,
+    var(--pink-light),
+    var(--pink-light) 10px,
+    var(--pink-pale) 10px,
+    var(--pink-pale) 20px
+  );
+  display: flex; align-items: center; justify-content: center;
+  position: relative; overflow: hidden;
+  border-radius: var(--radius) var(--radius) 0 0;
+  font-family: monospace; font-size: 11px; color: var(--gray);
+  text-align: center; padding: 12px;
+}
+.hero-placeholder {
+  background: repeating-linear-gradient(
+    135deg,
+    #ff4d6d22,
+    #ff4d6d22 15px,
+    #fffafb 15px,
+    #fffafb 30px
+  );
+}
+
+/* Page fade animation */
+.page-enter { animation: pageIn 0.4s ease both; }
+@keyframes pageIn {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Utility */
+.serif { font-family: var(--font-serif); }
+.pink { color: var(--pink); }
+.tag-new { background: var(--pink); color: white; font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 20px; letter-spacing: 0.5px; }
+.tag-sale { background: var(--dark); color: white; font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 20px; letter-spacing: 0.5px; }
+.stars { color: #ff4d6d; letter-spacing: -2px; }
+
+/* Toast */
+.toast {
+  position: fixed; bottom: 32px; right: 32px; z-index: 9999;
+  background: var(--dark); color: white;
+  padding: 14px 24px; border-radius: var(--radius-sm);
+  font-size: 14px; font-weight: 500;
+  animation: toastIn 0.3s ease, toastOut 0.3s ease 2.2s both;
+  box-shadow: 0 8px 32px rgba(26,6,8,0.25);
+  display: flex; align-items: center; gap: 10px;
+}
+@keyframes toastIn { from { opacity:0; transform: translateY(16px); } to { opacity:1; transform: translateY(0); } }
+@keyframes toastOut { from { opacity:1; } to { opacity:0; } }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useEffect, useRef, useCallback } = React;
+
+/* ─── DATA ─── */
+const PRODUCTS = [
+  { id:1,  name:'Rose Petal Midi Dress',   price:89,  orig:120, cat:'Dresses',     col:'#ffb3c1', tag:'New',  rating:4.8, rev:124, desc:'Elegant midi-length dress in a soft floral print. Features a ruched bodice and flowing A-line skirt. Perfect for garden parties and special occasions.' },
+  { id:2,  name:'Blossom Wrap Top',         price:45,  orig:null,cat:'Tops',        col:'#ffc8dd', tag:null,   rating:4.6, rev:89,  desc:'Versatile wrap-style top with delicate floral embroidery. Ties at the waist for a flattering silhouette. Mix and match with any bottom.' },
+  { id:3,  name:'Pearl Mini Bag',           price:65,  orig:80,  cat:'Bags',        col:'#f9c5d0', tag:'Sale', rating:4.9, rev:203, desc:'Luxurious mini crossbody bag with genuine pearl embellishments. Gold-tone hardware and adjustable chain strap. A statement accessory for any outfit.' },
+  { id:4,  name:'Sakura Floral Dress',      price:110, orig:null, cat:'Dresses',    col:'#ffb3c6', tag:'New',  rating:4.7, rev:67,  desc:'Romantic floral print maxi dress inspired by cherry blossoms. Lightweight chiffon fabric with flutter sleeves and a tiered skirt.' },
+  { id:5,  name:'Crystal Drop Earrings',    price:28,  orig:40,  cat:'Jewelry',     col:'#ffd6e0', tag:'Sale', rating:4.5, rev:156, desc:'Delicate crystal teardrop earrings with rose-gold plating. Hypoallergenic posts. A touch of sparkle for everyday elegance.' },
+  { id:6,  name:'Cloud Puff Sneakers',      price:95,  orig:null, cat:'Shoes',      col:'#ffe4ec', tag:null,   rating:4.4, rev:78,  desc:'Ultra-comfortable platform sneakers with a thick cloud-sole. Pastel pink canvas upper with silver eyelets. Street style meets comfort.' },
+  { id:7,  name:'Vintage Lace Blouse',      price:55,  orig:70,  cat:'Tops',        col:'#ffc2d1', tag:'Sale', rating:4.7, rev:112, desc:'Romantic Victorian-inspired lace blouse with puff sleeves. Intricate eyelet detailing and a pearl button closure. Timeless and feminine.' },
+  { id:8,  name:'Charm Bracelet Set',       price:35,  orig:null, cat:'Jewelry',    col:'#ffccd5', tag:null,   rating:4.6, rev:94,  desc:'Set of 3 delicate gold-tone charm bracelets. Mix of heart, star and flower charms. Stack them or wear solo for a refined look.' },
+  { id:9,  name:'Candy Stripe Skirt',       price:68,  orig:85,  cat:'Bottoms',     col:'#ffb3c1', tag:'Sale', rating:4.3, rev:45,  desc:'Playful candy-striped A-line midi skirt. High waist silhouette with a concealed zip. Perfect for pairing with tucked blouses.' },
+  { id:10, name:'Dreamy Satin Slip',        price:78,  orig:null, cat:'Dresses',    col:'#ffd6e0', tag:'New',  rating:4.9, rev:189, desc:'Effortlessly chic satin slip dress in a soft blush pink. Adjustable spaghetti straps and a bias-cut silhouette. Dress up or down.' },
+  { id:11, name:'Blush Tote Bag',           price:72,  orig:95,  cat:'Bags',        col:'#ffc2d1', tag:'Sale', rating:4.8, rev:134, desc:'Spacious structured tote in premium vegan leather. Internal zip pocket and magnetic snap closure. Your everyday carry, elevated.' },
+  { id:12, name:'Rosette Hair Clips',       price:18,  orig:null, cat:'Accessories',col:'#ffe4ec', tag:'New',  rating:4.5, rev:67,  desc:'Set of 4 handcrafted satin rosette hair clips. Each clip features a fully bloomed rose in shades of pink and blush.' },
+  { id:13, name:'Bow Tie Heels',            price:125, orig:160, cat:'Shoes',       col:'#ffb3c6', tag:'Sale', rating:4.7, rev:88,  desc:'Elegant kitten heels with an oversized satin bow at the toe. Pointed silhouette in soft blush leather. The ultimate feminine footwear.' },
+  { id:14, name:'Floral Kimono Jacket',     price:135, orig:null, cat:'Tops',       col:'#ffc8dd', tag:'New',  rating:4.8, rev:56,  desc:'Statement kimono-style jacket with an all-over botanical print. Flowing sleeves and an open front. Layer over simple outfits for instant impact.' },
+  { id:15, name:'Gold Leaf Necklace',       price:42,  orig:55,  cat:'Jewelry',     col:'#ffd6e0', tag:'Sale', rating:4.6, rev:102, desc:'Delicate 18k gold-plated necklace with an etched leaf pendant. Adjustable chain length. A subtle, nature-inspired everyday piece.' },
+  { id:16, name:'Puff Sleeve Mini Dress',   price:92,  orig:null, cat:'Dresses',    col:'#ffb3c1', tag:'New',  rating:4.9, rev:78,  desc:'Trendy mini dress with dramatic puff sleeves. Fitted bodice with a flared skirt in a rich magenta-pink. Perfect for evenings out.' },
+];
+
+const CATEGORIES = ['All', 'Dresses', 'Tops', 'Bottoms', 'Bags', 'Shoes', 'Jewelry', 'Accessories'];
+
+const REVIEWS = [
+  { id:1, name:'Amara S.',    rating:5, date:'Mar 2026', text:'Absolutely in love with everything I ordered! The Rose Petal Midi Dress is even more beautiful in person. Arrived so quickly and packaged so thoughtfully. Smile Fashion is my new go-to!', product:'Rose Petal Midi Dress', avatar:'A' },
+  { id:2, name:'Lily T.',     rating:5, date:'Feb 2026', text:"The quality here is just unmatched. I got the Pearl Mini Bag and the Crystal Drop Earrings — both are stunning. I've received so many compliments. Will definitely be ordering again!", product:'Pearl Mini Bag', avatar:'L' },
+  { id:3, name:'Mei C.',      rating:5, date:'Mar 2026', text:"Smile Fashion truly lives up to its name — it made me smile! The packaging was adorable and the Dreamy Satin Slip fit perfectly. The sizing guide was accurate too. 100% recommend!", product:'Dreamy Satin Slip', avatar:'M' },
+  { id:4, name:'Sophie R.',   rating:4, date:'Jan 2026', text:"Great styles and fast shipping! Ordered the Floral Kimono Jacket and loved it. Sizing runs slightly large so I'd size down, but the fabric quality is gorgeous. Very happy overall.", product:'Floral Kimono Jacket', avatar:'S' },
+];
+
+const PROMOS = [
+  { id:'SMILE20', label:'20% off your first order', desc:'Use code SMILE20 at checkout', bg:'#ff4d6d', color:'white' },
+  { id:'FREESHIP', label:'Free shipping over $75', desc:'No code needed — applied automatically', bg:'var(--dark)', color:'white' },
+  { id:'SPRING30', label:'Spring Sale — 30% off Dresses', desc:'Valid through April 30', bg:'#fff0f3', color:'var(--dark)' },
+];
+
+/* ─── HELPERS ─── */
+const fmtPrice = p => `$${p.toFixed(2)}`;
+const starStr = r => '★'.repeat(Math.round(r)) + '☆'.repeat(5 - Math.round(r));
+
+function useLocalStorage(key, def) {
+  const [val, setVal] = useState(() => { try { const s = localStorage.getItem(key); return s ? JSON.parse(s) : def; } catch { return def; } });
+  useEffect(() => { try { localStorage.setItem(key, JSON.stringify(val)); } catch {} }, [key, val]);
+  return [val, setVal];
+}
+
+/* ─── PRODUCT IMAGE PLACEHOLDER ─── */
+function ProductImg({ product, style = {}, className = '' }) {
+  const patterns = [
+    `radial-gradient(circle at 30% 30%, ${product.col} 0%, ${product.col}55 60%, #fff5f7 100%)`,
+    `linear-gradient(135deg, ${product.col} 0%, ${product.col}88 50%, #fff0f3 100%)`,
+    `radial-gradient(ellipse at 70% 20%, white 10%, ${product.col}99 50%, ${product.col} 100%)`,
+  ];
+  const bg = patterns[product.id % 3];
+  return (
+    <div style={{ background: bg, width:'100%', aspectRatio:'3/4', display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', borderRadius: style.borderRadius || 0, ...style, position:'relative' }} className={className}>
+      <div style={{ fontSize: 40, marginBottom: 8, opacity: 0.5 }}>
+        {product.cat === 'Dresses' || product.cat === 'Tops' || product.cat === 'Bottoms' ? '👗' :
+         product.cat === 'Bags' ? '👜' : product.cat === 'Shoes' ? '👠' :
+         product.cat === 'Jewelry' ? '💍' : '✨'}
+      </div>
+      <div style={{ fontFamily: 'monospace', fontSize: 10, color: 'rgba(26,6,8,0.45)', textAlign:'center', padding:'0 12px', lineHeight: 1.4 }}>
+        {product.name}
+      </div>
+    </div>
+  );
+}
+
+/* ─── STAR RATING ─── */
+function Stars({ rating, size = 14 }) {
+  return <span style={{ color:'#ff4d6d', fontSize: size, letterSpacing: -1 }}>{starStr(rating)}</span>;
+}
+
+/* ─── NAVBAR ─── */
+function Navbar({ page, setPage, cartCount, wishCount }) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const h = () => setScrolled(window.scrollY > 20);
+    window.addEventListener('scroll', h);
+    return () => window.removeEventListener('scroll', h);
+  }, []);
+  const navLinks = [
+    { id:'home', label:'Home' }, { id:'products', label:'Products' },
+    { id:'promotions', label:'Promotions' }, { id:'about', label:'About' }, { id:'contact', label:'Contact' }
+  ];
+  return (
+    <nav style={{
+      position:'fixed', top:0, left:0, right:0, zIndex:1000,
+      background: scrolled ? 'rgba(255,250,251,0.95)' : 'var(--white)',
+      backdropFilter: 'blur(12px)',
+      boxShadow: scrolled ? '0 2px 20px rgba(255,77,109,0.10)' : 'none',
+      borderBottom: scrolled ? 'none' : '1px solid var(--pink-pale)',
+      transition: 'var(--transition)',
+    }}>
+      <div style={{ maxWidth: 1280, margin:'0 auto', padding:'0 24px', height: 68, display:'flex', alignItems:'center', justifyContent:'space-between' }}>
+        {/* Logo */}
+        <div onClick={() => setPage('home')} style={{ cursor:'pointer', display:'flex', alignItems:'center', gap:10 }}>
+          <img src="uploads/logo-1776673487937.jpeg" alt="Smile Fashion" style={{ height: 46, width: 46, borderRadius: '50%', objectFit:'cover', border:'2px solid var(--pink-light)' }} />
+          <div>
+            <div style={{ fontFamily: 'var(--font-serif)', fontSize: 18, fontWeight: 700, color: 'var(--dark)', lineHeight: 1 }}>Smile</div>
+            <div style={{ fontSize: 10, letterSpacing: 2, color: 'var(--pink)', fontWeight: 600, textTransform:'uppercase' }}>Fashion Store</div>
+          </div>
+        </div>
+        {/* Desktop Nav */}
+        <div style={{ display:'flex', gap: 4, alignItems:'center' }} className="desktop-nav">
+          {navLinks.map(l => (
+            <button key={l.id} onClick={() => setPage(l.id)} style={{
+              background:'none', border:'none', padding:'8px 14px', borderRadius: 20,
+              fontWeight: page === l.id ? 600 : 400, fontSize: 14,
+              color: page === l.id ? 'var(--pink)' : 'var(--dark)',
+              background: page === l.id ? 'var(--pink-light)' : 'transparent',
+              transition:'var(--transition)', cursor:'pointer'
+            }}>{l.label}</button>
+          ))}
+        </div>
+        {/* Icons */}
+        <div style={{ display:'flex', gap: 4, alignItems:'center' }}>
+          <IconBtn onClick={() => setPage('wishlist')} title="Wishlist" count={wishCount}>
+            <HeartIcon filled={wishCount > 0} />
+          </IconBtn>
+          <IconBtn onClick={() => setPage('cart')} title="Cart" count={cartCount}>
+            <CartIcon />
+          </IconBtn>
+          <button onClick={() => setMenuOpen(!menuOpen)} style={{ display:'none', background:'none', border:'none', padding: 8, cursor:'pointer' }} className="menu-btn">
+            <MenuIcon open={menuOpen} />
+          </button>
+        </div>
+      </div>
+      {/* Mobile menu */}
+      {menuOpen && (
+        <div style={{ background:'var(--white)', borderTop:'1px solid var(--pink-pale)', padding:'12px 24px 20px', display:'flex', flexDirection:'column', gap:4 }}>
+          {navLinks.map(l => (
+            <button key={l.id} onClick={() => { setPage(l.id); setMenuOpen(false); }} style={{
+              background: page === l.id ? 'var(--pink-light)' : 'none', border:'none', padding:'10px 16px', borderRadius: 12,
+              fontWeight: page === l.id ? 600 : 400, fontSize: 15, color: page === l.id ? 'var(--pink)' : 'var(--dark)',
+              textAlign:'left', cursor:'pointer'
+            }}>{l.label}</button>
+          ))}
+        </div>
+      )}
+    </nav>
+  );
+}
+
+function IconBtn({ onClick, title, count, children }) {
+  return (
+    <button onClick={onClick} title={title} style={{ position:'relative', background:'none', border:'none', width:40, height:40, borderRadius:'50%', display:'flex', alignItems:'center', justifyContent:'center', cursor:'pointer', transition:'var(--transition)' }}
+      onMouseEnter={e => e.currentTarget.style.background = 'var(--pink-light)'}
+      onMouseLeave={e => e.currentTarget.style.background = 'none'}>
+      {children}
+      {count > 0 && <span style={{ position:'absolute', top:4, right:4, background:'var(--pink)', color:'white', fontSize:10, fontWeight:700, width:17, height:17, borderRadius:'50%', display:'flex', alignItems:'center', justifyContent:'center', lineHeight:1 }}>{count > 9 ? '9+' : count}</span>}
+    </button>
+  );
+}
+
+/* ─── ICONS ─── */
+function HeartIcon({ filled, size=18, color='var(--dark)' }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill={filled ? 'var(--pink)' : 'none'} stroke={filled ? 'var(--pink)' : color} strokeWidth="2" strokeLinecap="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>;
+}
+function CartIcon({ size=20 }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="var(--dark)" strokeWidth="2" strokeLinecap="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>;
+}
+function MenuIcon({ open }) {
+  return <svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke="var(--dark)" strokeWidth="2" strokeLinecap="round">{open ? <><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></> : <><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></>}</svg>;
+}
+function SearchIcon() { return <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>; }
+function CloseIcon({ size=20 }) { return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>; }
+function ChevronRight() { return <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><polyline points="9 18 15 12 9 6"/></svg>; }
+function ArrowRight({ size=20 }) { return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>; }
+
+/* ─── PRODUCT CARD ─── */
+function ProductCard({ product, onAddCart, onToggleWish, isWished, onQuickView }) {
+  const [hovered, setHovered] = useState(false);
+  return (
+    <div onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
+      style={{ background:'white', borderRadius: 'var(--radius)', overflow:'hidden', boxShadow: hovered ? 'var(--shadow-hover)' : 'var(--shadow)', transition:'var(--transition)', transform: hovered ? 'translateY(-4px)' : 'none', cursor:'pointer', position:'relative' }}>
+      {/* Image */}
+      <div style={{ position:'relative', overflow:'hidden' }} onClick={() => onQuickView(product)}>
+        <ProductImg product={product} style={{ transition: 'transform 0.4s ease', transform: hovered ? 'scale(1.04)' : 'scale(1)' }} />
+        {/* Tags */}
+        {product.tag && <div style={{ position:'absolute', top:12, left:12 }}><span className={product.tag === 'New' ? 'tag-new' : 'tag-sale'}>{product.tag}</span></div>}
+        {/* Quick view */}
+        {hovered && <div style={{ position:'absolute', bottom:12, left:'50%', transform:'translateX(-50%)', background:'white', color:'var(--dark)', fontSize:12, fontWeight:600, padding:'7px 18px', borderRadius:20, whiteSpace:'nowrap', boxShadow:'0 2px 12px rgba(0,0,0,0.12)', letterSpacing:0.5 }}
+          onClick={e => { e.stopPropagation(); onQuickView(product); }}>Quick View</div>}
+      </div>
+      {/* Wishlist */}
+      <button onClick={() => onToggleWish(product.id)} style={{ position:'absolute', top:12, right:12, width:34, height:34, borderRadius:'50%', background:'white', border:'none', display:'flex', alignItems:'center', justifyContent:'center', boxShadow:'0 2px 8px rgba(0,0,0,0.10)', cursor:'pointer', transition:'var(--transition)', transform: isWished ? 'scale(1.15)' : 'scale(1)' }}>
+        <HeartIcon filled={isWished} size={15} />
+      </button>
+      {/* Info */}
+      <div style={{ padding:'14px 16px 16px' }}>
+        <div style={{ fontSize:11, color:'var(--gray)', fontWeight:500, letterSpacing:1, textTransform:'uppercase', marginBottom:4 }}>{product.cat}</div>
+        <div style={{ fontFamily:'var(--font-serif)', fontSize:15, fontWeight:600, color:'var(--dark)', marginBottom:6, lineHeight:1.3 }}>{product.name}</div>
+        <div style={{ display:'flex', alignItems:'center', gap:6, marginBottom:10 }}>
+          <Stars rating={product.rating} size={12} />
+          <span style={{ fontSize:11, color:'var(--gray)' }}>({product.rev})</span>
+        </div>
+        <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between' }}>
+          <div style={{ display:'flex', alignItems:'baseline', gap:6 }}>
+            <span style={{ fontWeight:700, fontSize:16, color:'var(--pink)' }}>{fmtPrice(product.price)}</span>
+            {product.orig && <span style={{ fontSize:12, color:'var(--gray)', textDecoration:'line-through' }}>{fmtPrice(product.orig)}</span>}
+          </div>
+          <button onClick={() => onAddCart(product)} style={{ background:'var(--pink)', color:'white', border:'none', borderRadius:20, padding:'7px 14px', fontSize:12, fontWeight:600, cursor:'pointer', transition:'var(--transition)' }}
+            onMouseEnter={e => e.currentTarget.style.background = 'var(--pink-deep)'}
+            onMouseLeave={e => e.currentTarget.style.background = 'var(--pink)'}>
+            Add +
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ─── QUICK VIEW MODAL ─── */
+function QuickViewModal({ product, onClose, onAddCart, onToggleWish, isWished }) {
+  const [size, setSize] = useState(null);
+  const sizes = product.cat === 'Shoes' ? ['36','37','38','39','40','41'] :
+                product.cat === 'Jewelry' || product.cat === 'Bags' || product.cat === 'Accessories' ? null :
+                ['XS','S','M','L','XL'];
+  useEffect(() => { document.body.style.overflow = 'hidden'; return () => { document.body.style.overflow = ''; }; }, []);
+  return (
+    <div onClick={onClose} style={{ position:'fixed', inset:0, zIndex:2000, background:'rgba(26,6,8,0.45)', display:'flex', alignItems:'center', justifyContent:'center', padding: 20, backdropFilter:'blur(4px)' }}>
+      <div onClick={e => e.stopPropagation()} style={{ background:'white', borderRadius:'var(--radius)', maxWidth:800, width:'100%', maxHeight:'90vh', overflow:'auto', boxShadow:'0 24px 80px rgba(26,6,8,0.20)', display:'flex', flexWrap:'wrap' }}>
+        {/* Image side */}
+        <div style={{ flex:'0 0 min(340px,100%)', position:'relative' }}>
+          <ProductImg product={product} style={{ borderRadius:'var(--radius) 0 0 var(--radius)', aspectRatio:'4/5' }} />
+        </div>
+        {/* Info side */}
+        <div style={{ flex:1, minWidth:260, padding:'36px 32px', display:'flex', flexDirection:'column', gap:16, position:'relative' }}>
+          <button onClick={onClose} style={{ position:'absolute', top:16, right:16, background:'var(--gray-light)', border:'none', width:32, height:32, borderRadius:'50%', display:'flex', alignItems:'center', justifyContent:'center', cursor:'pointer' }}>
+            <CloseIcon size={16} />
+          </button>
+          <div>
+            <div style={{ fontSize:11, color:'var(--pink)', fontWeight:600, letterSpacing:1.5, textTransform:'uppercase', marginBottom:4 }}>{product.cat}</div>
+            <h2 style={{ fontFamily:'var(--font-serif)', fontSize:26, fontWeight:700, lineHeight:1.2, color:'var(--dark)' }}>{product.name}</h2>
+          </div>
+          <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+            <Stars rating={product.rating} size={14} />
+            <span style={{ fontSize:13, color:'var(--gray)' }}>{product.rating} ({product.rev} reviews)</span>
+          </div>
+          <div style={{ display:'flex', alignItems:'baseline', gap:10 }}>
+            <span style={{ fontFamily:'var(--font-serif)', fontSize:28, fontWeight:700, color:'var(--pink)' }}>{fmtPrice(product.price)}</span>
+            {product.orig && <><span style={{ fontSize:15, color:'var(--gray)', textDecoration:'line-through' }}>{fmtPrice(product.orig)}</span>
+              <span style={{ background:'var(--pink-light)', color:'var(--pink)', fontSize:12, fontWeight:700, padding:'2px 8px', borderRadius:10 }}>-{Math.round((1 - product.price/product.orig)*100)}%</span></>}
+          </div>
+          <p style={{ fontSize:14, lineHeight:1.7, color:'var(--gray)' }}>{product.desc}</p>
+          {sizes && (
+            <div>
+              <div style={{ fontSize:12, fontWeight:600, color:'var(--dark)', marginBottom:8, letterSpacing:0.5 }}>SIZE</div>
+              <div style={{ display:'flex', gap:8, flexWrap:'wrap' }}>
+                {sizes.map(s => <button key={s} onClick={() => setSize(s)} style={{ padding:'7px 14px', borderRadius:20, border:`1.5px solid ${size===s ? 'var(--pink)' : 'var(--pink-pale)'}`, background: size===s ? 'var(--pink-light)' : 'white', color: size===s ? 'var(--pink)' : 'var(--dark)', fontWeight: size===s ? 600 : 400, fontSize:13, cursor:'pointer', transition:'var(--transition)' }}>{s}</button>)}
+              </div>
+            </div>
+          )}
+          <div style={{ display:'flex', gap:10, marginTop:'auto' }}>
+            <button onClick={() => { onAddCart(product); onClose(); }} style={{ flex:1, background:'var(--pink)', color:'white', border:'none', borderRadius:24, padding:'13px 20px', fontWeight:700, fontSize:14, cursor:'pointer', transition:'var(--transition)' }}
+              onMouseEnter={e => e.currentTarget.style.background = 'var(--pink-deep)'}
+              onMouseLeave={e => e.currentTarget.style.background = 'var(--pink)'}>
+              Add to Cart
+            </button>
+            <button onClick={() => onToggleWish(product.id)} style={{ width:48, height:48, borderRadius:'50%', border:'1.5px solid var(--pink-pale)', background: isWished ? 'var(--pink-light)' : 'white', display:'flex', alignItems:'center', justifyContent:'center', cursor:'pointer', transition:'var(--transition)', flexShrink:0 }}>
+              <HeartIcon filled={isWished} size={18} />
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ─── FOOTER ─── */
+function Footer({ setPage }) {
+  return (
+    <footer style={{ background:'var(--dark)', color:'white', padding:'60px 24px 32px' }}>
+      <div style={{ maxWidth:1280, margin:'0 auto' }}>
+        <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(200px,1fr))', gap:48, marginBottom:48 }}>
+          <div>
+            <div style={{ display:'flex', alignItems:'center', gap:10, marginBottom:16 }}>
+              <img src="uploads/logo-1776673487937.jpeg" alt="Smile Fashion" style={{ height:40, width:40, borderRadius:'50%', objectFit:'cover', border:'2px solid rgba(255,77,109,0.4)' }} />
+              <div>
+                <div style={{ fontFamily:'var(--font-serif)', fontSize:18, fontWeight:700 }}>Smile</div>
+                <div style={{ fontSize:9, letterSpacing:2, color:'var(--pink)', fontWeight:600, textTransform:'uppercase' }}>Fashion Store</div>
+              </div>
+            </div>
+            <p style={{ fontSize:13, lineHeight:1.8, color:'rgba(255,255,255,0.55)', maxWidth:220 }}>Curated fashion for the modern woman. Style that makes you smile, every day.</p>
+          </div>
+          <div>
+            <div style={{ fontWeight:700, marginBottom:16, fontSize:13, letterSpacing:1, textTransform:'uppercase' }}>Shop</div>
+            {['Products','Promotions','New Arrivals','Best Sellers'].map(l => (
+              <div key={l} style={{ fontSize:13, color:'rgba(255,255,255,0.55)', marginBottom:9, cursor:'pointer', transition:'var(--transition)' }}
+                onMouseEnter={e => e.currentTarget.style.color = 'var(--pink-mid)'}
+                onMouseLeave={e => e.currentTarget.style.color = 'rgba(255,255,255,0.55)'}
+                onClick={() => setPage('products')}>{l}</div>
+            ))}
+          </div>
+          <div>
+            <div style={{ fontWeight:700, marginBottom:16, fontSize:13, letterSpacing:1, textTransform:'uppercase' }}>Info</div>
+            {['About Us','Contact','Size Guide','Returns'].map(l => (
+              <div key={l} style={{ fontSize:13, color:'rgba(255,255,255,0.55)', marginBottom:9, cursor:'pointer', transition:'var(--transition)' }}
+                onMouseEnter={e => e.currentTarget.style.color = 'var(--pink-mid)'}
+                onMouseLeave={e => e.currentTarget.style.color = 'rgba(255,255,255,0.55)'}
+                onClick={() => setPage(l.toLowerCase().replace(' ',''))}>{l}</div>
+            ))}
+          </div>
+          <div>
+            <div style={{ fontWeight:700, marginBottom:16, fontSize:13, letterSpacing:1, textTransform:'uppercase' }}>Newsletter</div>
+            <p style={{ fontSize:13, color:'rgba(255,255,255,0.55)', marginBottom:14, lineHeight:1.6 }}>Get 10% off your first order when you sign up.</p>
+            <div style={{ display:'flex', gap:8 }}>
+              <input placeholder="Your email" style={{ flex:1, background:'rgba(255,255,255,0.08)', border:'1px solid rgba(255,255,255,0.12)', borderRadius:20, padding:'10px 16px', fontSize:13, color:'white', outline:'none' }} />
+              <button style={{ background:'var(--pink)', color:'white', border:'none', borderRadius:20, padding:'10px 16px', fontWeight:600, fontSize:12, cursor:'pointer', transition:'var(--transition)', whiteSpace:'nowrap' }}
+                onMouseEnter={e => e.currentTarget.style.background = 'var(--pink-deep)'}
+                onMouseLeave={e => e.currentTarget.style.background = 'var(--pink)'}>Join</button>
+            </div>
+          </div>
+        </div>
+        <div style={{ borderTop:'1px solid rgba(255,255,255,0.08)', paddingTop:24, display:'flex', justifyContent:'space-between', flexWrap:'wrap', gap:12 }}>
+          <div style={{ fontSize:12, color:'rgba(255,255,255,0.35)' }}>© 2026 Smile Fashion Store. All rights reserved.</div>
+          <div style={{ fontSize:12, color:'rgba(255,255,255,0.35)' }}>Made with 💕 for fashion lovers</div>
+        </div>
+      </div>
+    </footer>
+  );
+}
+
+/* ═══════════════════════════════════════════════
+   HOME PAGE
+═══════════════════════════════════════════════ */
+function HomePage({ onAddCart, onToggleWish, wishlist, onQuickView, setPage }) {
+  const featured = PRODUCTS.slice(0,4);
+  const newArrivals = PRODUCTS.filter(p => p.tag === 'New').slice(0,4);
+  const instaColors = ['#ffb3c1','#ffc2d1','#ffd6e0','#ffe4ec','#ffc8dd','#ffb3c6'];
+
+  return (
+    <div className="page-enter">
+      {/* HERO */}
+      <section style={{ minHeight:'92vh', display:'flex', alignItems:'center', position:'relative', overflow:'hidden', background:'linear-gradient(135deg, #fff0f3 0%, #fffafb 50%, #fff5f7 100%)', paddingTop: 68 }}>
+        {/* Background decor */}
+        <div style={{ position:'absolute', top:'-10%', right:'-5%', width:'55%', height:'110%', background:'linear-gradient(135deg, var(--pink) 0%, #ff8fa3 60%, #ffb3c6 100%)', borderRadius:'0 0 0 60%', opacity:0.08, pointerEvents:'none' }} />
+        <div style={{ position:'absolute', bottom:'10%', left:'5%', width:300, height:300, borderRadius:'50%', background:'var(--pink-mid)', opacity:0.12, filter:'blur(60px)', pointerEvents:'none' }} />
+
+        <div style={{ maxWidth:1280, margin:'0 auto', padding:'80px 40px', width:'100%', display:'flex', alignItems:'center', gap:60, flexWrap:'wrap' }}>
+          {/* Text */}
+          <div style={{ flex:'1 1 400px' }}>
+            <div style={{ display:'inline-flex', alignItems:'center', gap:8, background:'var(--pink-light)', border:'1px solid var(--pink-mid)', borderRadius:20, padding:'6px 16px', marginBottom:24 }}>
+              <span style={{ fontSize:12, color:'var(--pink)', fontWeight:600, letterSpacing:1 }}>✦ SPRING / SUMMER 2026</span>
+            </div>
+            <h1 style={{ fontFamily:'var(--font-serif)', fontSize:'clamp(42px,6vw,76px)', fontWeight:700, lineHeight:1.1, color:'var(--dark)', marginBottom:20 }}>
+              Fashion that<br/><span style={{ color:'var(--pink)', fontStyle:'italic' }}>Makes You</span><br/>Smile
+            </h1>
+            <p style={{ fontSize:17, color:'var(--gray)', lineHeight:1.8, maxWidth:440, marginBottom:36 }}>
+              Curated collections of feminine fashion — from everyday essentials to statement pieces that turn heads.
+            </p>
+            <div style={{ display:'flex', gap:14, flexWrap:'wrap' }}>
+              <button onClick={() => setPage('products')} style={{ background:'var(--pink)', color:'white', border:'none', borderRadius:28, padding:'15px 32px', fontWeight:700, fontSize:15, cursor:'pointer', transition:'var(--transition)', display:'flex', alignItems:'center', gap:8 }}
+                onMouseEnter={e => { e.currentTarget.style.background='var(--pink-deep)'; e.currentTarget.style.transform='translateY(-2px)'; }}
+                onMouseLeave={e => { e.currentTarget.style.background='var(--pink)'; e.currentTarget.style.transform='none'; }}>
+                Shop Now <ArrowRight size={16} />
+              </button>
+              <button onClick={() => setPage('promotions')} style={{ background:'transparent', color:'var(--dark)', border:'2px solid var(--pink-mid)', borderRadius:28, padding:'13px 28px', fontWeight:600, fontSize:15, cursor:'pointer', transition:'var(--transition)' }}
+                onMouseEnter={e => { e.currentTarget.style.borderColor='var(--pink)'; e.currentTarget.style.color='var(--pink)'; }}
+                onMouseLeave={e => { e.currentTarget.style.borderColor='var(--pink-mid)'; e.currentTarget.style.color='var(--dark)'; }}>
+                View Promotions
+              </button>
+            </div>
+            {/* Stats */}
+            <div style={{ display:'flex', gap:32, marginTop:48 }}>
+              {[['2K+','Happy Customers'], ['16+','Curated Styles'], ['Free','Shipping $75+']].map(([n,l]) => (
+                <div key={n}>
+                  <div style={{ fontFamily:'var(--font-serif)', fontSize:26, fontWeight:700, color:'var(--dark)' }}>{n}</div>
+                  <div style={{ fontSize:12, color:'var(--gray)', fontWeight:500 }}>{l}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+          {/* Hero visual grid */}
+          <div style={{ flex:'0 0 440px', display:'grid', gridTemplateColumns:'1fr 1fr', gridTemplateRows:'auto auto', gap:12 }}>
+            {PRODUCTS.slice(0,4).map((p,i) => (
+              <div key={p.id} onClick={() => onQuickView(p)} style={{ borderRadius: 'var(--radius)', overflow:'hidden', cursor:'pointer', gridRow: i===0 ? 'span 1' : undefined, transform: i%2===1 ? 'translateY(20px)' : 'none', boxShadow:'var(--shadow)', transition:'var(--transition)' }}
+                onMouseEnter={e => e.currentTarget.style.transform = (i%2===1?'translateY(16px)':'translateY(-4px)')}
+                onMouseLeave={e => e.currentTarget.style.transform = (i%2===1?'translateY(20px)':'none')}>
+                <ProductImg product={p} style={{ aspectRatio:'2/3' }} />
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* CATEGORIES */}
+      <section style={{ padding:'80px 24px', background:'var(--white)' }}>
+        <div style={{ maxWidth:1280, margin:'0 auto' }}>
+          <div style={{ textAlign:'center', marginBottom:48 }}>
+            <div style={{ fontSize:12, color:'var(--pink)', fontWeight:700, letterSpacing:2, textTransform:'uppercase', marginBottom:8 }}>Browse By</div>
+            <h2 style={{ fontFamily:'var(--font-serif)', fontSize:'clamp(28px,4vw,44px)', fontWeight:700, color:'var(--dark)' }}>Shop the Collection</h2>
+          </div>
+          <div style={{ display:'flex', gap:12, flexWrap:'wrap', justifyContent:'center' }}>
+            {['Dresses','Tops','Bags','Shoes','Jewelry','Accessories'].map((cat,i) => {
+              const emojis = { Dresses:'👗', Tops:'👚', Bags:'👜', Shoes:'👠', Jewelry:'💍', Accessories:'✨' };
+              const cols = ['#ffb3c1','#ffc8dd','#f9c5d0','#ffe4ec','#ffd6e0','#ffccd5'];
+              return (
+                <div key={cat} onClick={() => setPage('products')} style={{ background: `linear-gradient(135deg, ${cols[i]}, ${cols[(i+1)%cols.length]})`, borderRadius: 20, padding:'20px 28px', cursor:'pointer', display:'flex', flexDirection:'column', alignItems:'center', gap:8, transition:'var(--transition)', minWidth:130, boxShadow:'var(--shadow)' }}
+                  onMouseEnter={e => { e.currentTarget.style.transform='translateY(-6px)'; e.currentTarget.style.boxShadow='var(--shadow-hover)'; }}
+                  onMouseLeave={e => { e.currentTarget.style.transform='none'; e.currentTarget.style.boxShadow='var(--shadow)'; }}>
+                  <div style={{ fontSize:32 }}>{emojis[cat]}</div>
+                  <div style={{ fontWeight:700, fontSize:13, color:'var(--dark)', letterSpacing:0.5 }}>{cat}</div>
+                  <div style={{ fontSize:11, color:'rgba(26,6,8,0.5)' }}>{PRODUCTS.filter(p=>p.cat===cat).length} items</div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* FEATURED PRODUCTS */}
+      <section style={{ padding:'80px 24px', background:'var(--pink-light)' }}>
+        <div style={{ maxWidth:1280, margin:'0 auto' }}>
+          <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-end', marginBottom:48, flexWrap:'wrap', gap:12 }}>
+            <div>
+              <div style={{ fontSize:12, color:'var(--pink)', fontWeight:700, letterSpacing:2, textTransform:'uppercase', marginBottom:8 }}>Hand-picked</div>
+              <h2 style={{ fontFamily:'var(--font-serif)', fontSize:'clamp(28px,4vw,44px)', fontWeight:700, color:'var(--dark)' }}>Featured Pieces</h2>
+            </div>
+            <button onClick={() => setPage('products')} style={{ display:'flex', alignItems:'center', gap:6, color:'var(--pink)', fontWeight:600, fontSize:14, background:'none', border:'none', cursor:'pointer' }}>View all <ChevronRight /></button>
+          </div>
+          <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill, minmax(260px, 1fr))', gap:24 }}>
+            {featured.map(p => <ProductCard key={p.id} product={p} onAddCart={onAddCart} onToggleWish={onToggleWish} isWished={wishlist.includes(p.id)} onQuickView={onQuickView} />)}
+          </div>
+        </div>
+      </section>
+
+      {/* PROMO BANNER */}
+      <section style={{ padding:'0 24px', background:'var(--white)' }}>
+        <div style={{ maxWidth:1280, margin:'0 auto', padding:'60px 0' }}>
+          <div style={{ background:'linear-gradient(135deg, var(--pink) 0%, #ff8fa3 60%, #ffb3c6 100%)', borderRadius:24, padding:'clamp(32px,5vw,60px)', display:'flex', alignItems:'center', justifyContent:'space-between', flexWrap:'wrap', gap:24, position:'relative', overflow:'hidden' }}>
+            <div style={{ position:'absolute', right:-40, top:-40, width:300, height:300, borderRadius:'50%', background:'rgba(255,255,255,0.08)' }} />
+            <div style={{ position:'absolute', right:80, bottom:-80, width:200, height:200, borderRadius:'50%', background:'rgba(255,255,255,0.06)' }} />
+            <div style={{ position:'relative', zIndex:1 }}>
+              <div style={{ fontSize:13, color:'rgba(255,255,255,0.8)', fontWeight:600, letterSpacing:2, textTransform:'uppercase', marginBottom:8 }}>Limited Time</div>
+              <h2 style={{ fontFamily:'var(--font-serif)', fontSize:'clamp(28px,4vw,48px)', fontWeight:700, color:'white', marginBottom:10 }}>Spring Sale — Up to 30% Off</h2>
+              <p style={{ color:'rgba(255,255,255,0.85)', fontSize:15 }}>On selected dresses and accessories. Ends April 30.</p>
+            </div>
+            <button onClick={() => setPage('promotions')} style={{ position:'relative', zIndex:1, background:'white', color:'var(--pink)', border:'none', borderRadius:28, padding:'15px 32px', fontWeight:700, fontSize:14, cursor:'pointer', transition:'var(--transition)', flexShrink:0 }}
+              onMouseEnter={e => e.currentTarget.style.transform='scale(1.04)'}
+              onMouseLeave={e => e.currentTarget.style.transform='scale(1)'}>
+              Explore Deals →
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* NEW ARRIVALS */}
+      <section style={{ padding:'60px 24px 80px', background:'var(--white)' }}>
+        <div style={{ maxWidth:1280, margin:'0 auto' }}>
+          <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-end', marginBottom:48, flexWrap:'wrap', gap:12 }}>
+            <div>
+              <div style={{ fontSize:12, color:'var(--pink)', fontWeight:700, letterSpacing:2, textTransform:'uppercase', marginBottom:8 }}>Just In</div>
+              <h2 style={{ fontFamily:'var(--font-serif)', fontSize:'clamp(28px,4vw,44px)', fontWeight:700, color:'var(--dark)' }}>New Arrivals</h2>
+            </div>
+            <button onClick={() => setPage('products')} style={{ display:'flex', alignItems:'center', gap:6, color:'var(--pink)', fontWeight:600, fontSize:14, background:'none', border:'none', cursor:'pointer' }}>Shop all <ChevronRight /></button>
+          </div>
+          <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill, minmax(260px, 1fr))', gap:24 }}>
+            {newArrivals.map(p => <ProductCard key={p.id} product={p} onAddCart={onAddCart} onToggleWish={onToggleWish} isWished={wishlist.includes(p.id)} onQuickView={onQuickView} />)}
+          </div>
+        </div>
+      </section>
+
+      {/* INSTAGRAM GRID */}
+      <section style={{ padding:'80px 24px', background:'var(--pink-light)' }}>
+        <div style={{ maxWidth:1280, margin:'0 auto' }}>
+          <div style={{ textAlign:'center', marginBottom:48 }}>
+            <div style={{ fontSize:12, color:'var(--pink)', fontWeight:700, letterSpacing:2, textTransform:'uppercase', marginBottom:8 }}>Follow Us</div>
+            <h2 style={{ fontFamily:'var(--font-serif)', fontSize:'clamp(28px,4vw,44px)', fontWeight:700, color:'var(--dark)', marginBottom:6 }}>@SmileFashionStore</h2>
+            <p style={{ color:'var(--gray)', fontSize:14 }}>Tag us in your looks for a chance to be featured</p>
+          </div>
+          <div style={{ display:'grid', gridTemplateColumns:'repeat(6, 1fr)', gap:10 }}>
+            {instaColors.map((col, i) => (
+              <div key={i} style={{ aspectRatio:'1/1', borderRadius:12, background:`linear-gradient(135deg, ${col} 0%, ${instaColors[(i+2)%instaColors.length]} 100%)`, cursor:'pointer', transition:'var(--transition)', overflow:'hidden', position:'relative' }}
+                onMouseEnter={e => { e.currentTarget.style.transform='scale(0.97)'; e.currentTarget.querySelector('.ig-overlay').style.opacity='1'; }}
+                onMouseLeave={e => { e.currentTarget.style.transform='none'; e.currentTarget.querySelector('.ig-overlay').style.opacity='0'; }}>
+                <div style={{ position:'absolute', inset:0, display:'flex', alignItems:'center', justifyContent:'center', fontFamily:'monospace', fontSize:10, color:'rgba(26,6,8,0.35)', textAlign:'center', padding:8, flexDirection:'column', gap:4 }}>
+                  <div style={{ fontSize:22 }}>📸</div>
+                  <span>Look {i+1}</span>
+                </div>
+                <div className="ig-overlay" style={{ position:'absolute', inset:0, background:'rgba(255,77,109,0.55)', display:'flex', alignItems:'center', justifyContent:'center', opacity:0, transition:'var(--transition)' }}>
+                  <div style={{ color:'white', fontSize:22 }}>♥</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* REVIEWS */}
+      <section style={{ padding:'80px 24px', background:'var(--white)' }}>
+        <div style={{ maxWidth:1280, margin:'0 auto' }}>
+          <div style={{ textAlign:'center', marginBottom:48 }}>
+            <div style={{ fontSize:12, color:'var(--pink)', fontWeight:700, letterSpacing:2, textTransform:'uppercase', marginBottom:8 }}>Testimonials</div>
+            <h2 style={{ fontFamily:'var(--font-serif)', fontSize:'clamp(28px,4vw,44px)', fontWeight:700, color:'var(--dark)' }}>What Our Customers Say</h2>
+          </div>
+          <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(260px, 1fr))', gap:24 }}>
+            {REVIEWS.map(r => (
+              <div key={r.id} style={{ background:'var(--pink-light)', borderRadius:'var(--radius)', padding:'28px 24px', border:'1px solid var(--pink-pale)', transition:'var(--transition)' }}
+                onMouseEnter={e => { e.currentTarget.style.boxShadow='var(--shadow-hover)'; e.currentTarget.style.transform='translateY(-4px)'; }}
+                onMouseLeave={e => { e.currentTarget.style.boxShadow='none'; e.currentTarget.style.transform='none'; }}>
+                <div style={{ display:'flex', alignItems:'center', gap:12, marginBottom:16 }}>
+                  <div style={{ width:44, height:44, borderRadius:'50%', background:'var(--pink)', color:'white', display:'flex', alignItems:'center', justifyContent:'center', fontWeight:700, fontSize:18, flexShrink:0 }}>{r.avatar}</div>
+                  <div>
+                    <div style={{ fontWeight:700, fontSize:14, color:'var(--dark)' }}>{r.name}</div>
+                    <div style={{ fontSize:11, color:'var(--gray)' }}>{r.date}</div>
+                  </div>
+                  <Stars rating={r.rating} size={13} />
+                </div>
+                <p style={{ fontSize:13, lineHeight:1.7, color:'var(--gray)', marginBottom:12 }}>"{r.text}"</p>
+                <div style={{ fontSize:11, color:'var(--pink)', fontWeight:600 }}>✓ Verified purchase — {r.product}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════════
+   PRODUCTS PAGE
+═══════════════════════════════════════════════ */
+function ProductsPage({ onAddCart, onToggleWish, wishlist, onQuickView }) {
+  const [activeCat, setActiveCat] = useState('All');
+  const [sort, setSort] = useState('featured');
+  const [search, setSearch] = useState('');
+  const filtered = PRODUCTS
+    .filter(p => (activeCat === 'All' || p.cat === activeCat) && (p.name.toLowerCase().includes(search.toLowerCase()) || p.cat.toLowerCase().includes(search.toLowerCase())))
+    .sort((a,b) => sort==='price-asc'?a.price-b.price : sort==='price-desc'?b.price-a.price : sort==='rating'?b.rating-a.rating : 0);
+
+  return (
+    <div className="page-enter" style={{ paddingTop: 68 }}>
+      {/* Header */}
+      <div style={{ background:'linear-gradient(135deg, var(--pink-light) 0%, var(--white) 100%)', padding:'60px 24px 40px', borderBottom:'1px solid var(--pink-pale)' }}>
+        <div style={{ maxWidth:1280, margin:'0 auto' }}>
+          <div style={{ fontSize:12, color:'var(--pink)', fontWeight:700, letterSpacing:2, textTransform:'uppercase', marginBottom:8 }}>The Collection</div>
+          <h1 style={{ fontFamily:'var(--font-serif)', fontSize:'clamp(32px,5vw,56px)', fontWeight:700, color:'var(--dark)' }}>All Products</h1>
+        </div>
+      </div>
+      {/* Toolbar */}
+      <div style={{ background:'white', borderBottom:'1px solid var(--pink-pale)', padding:'16px 24px', position:'sticky', top:68, zIndex:100 }}>
+        <div style={{ maxWidth:1280, margin:'0 auto', display:'flex', alignItems:'center', gap:12, flexWrap:'wrap', justifyContent:'space-between' }}>
+          {/* Search */}
+          <div style={{ display:'flex', alignItems:'center', gap:8, background:'var(--gray-light)', borderRadius:20, padding:'9px 16px', flex:'0 0 auto', minWidth:200 }}>
+            <SearchIcon />
+            <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search products..." style={{ background:'none', border:'none', outline:'none', fontSize:13, color:'var(--dark)', width:160 }} />
+          </div>
+          {/* Categories */}
+          <div style={{ display:'flex', gap:6, flexWrap:'wrap', flex:1, justifyContent:'center' }}>
+            {CATEGORIES.map(c => (
+              <button key={c} onClick={() => setActiveCat(c)} style={{ padding:'7px 16px', borderRadius:20, border:'none', background: activeCat===c ? 'var(--pink)' : 'var(--gray-light)', color: activeCat===c ? 'white' : 'var(--dark)', fontWeight: activeCat===c ? 600 : 400, fontSize:12, cursor:'pointer', transition:'var(--transition)' }}>{c}</button>
+            ))}
+          </div>
+          {/* Sort */}
+          <select value={sort} onChange={e=>setSort(e.target.value)} style={{ padding:'9px 14px', borderRadius:12, border:'1px solid var(--pink-pale)', background:'white', fontSize:13, color:'var(--dark)', cursor:'pointer' }}>
+            <option value="featured">Featured</option>
+            <option value="price-asc">Price: Low → High</option>
+            <option value="price-desc">Price: High → Low</option>
+            <option value="rating">Top Rated</option>
+          </select>
+        </div>
+      </div>
+      {/* Grid */}
+      <div style={{ maxWidth:1280, margin:'0 auto', padding:'48px 24px' }}>
+        {filtered.length === 0 ? (
+          <div style={{ textAlign:'center', padding:'80px 0', color:'var(--gray)' }}>
+            <div style={{ fontSize:40, marginBottom:16 }}>🔍</div>
+            <div style={{ fontFamily:'var(--font-serif)', fontSize:22, marginBottom:8 }}>No results found</div>
+            <div style={{ fontSize:14 }}>Try a different search or category</div>
+          </div>
+        ) : (
+          <>
+            <div style={{ fontSize:13, color:'var(--gray)', marginBottom:24 }}>{filtered.length} products</div>
+            <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill, minmax(260px, 1fr))', gap:24 }}>
+              {filtered.map(p => <ProductCard key={p.id} product={p} onAddCart={onAddCart} onToggleWish={onToggleWish} isWished={wishlist.includes(p.id)} onQuickView={onQuickView} />)}
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════════
+   PROMOTIONS PAGE
+═══════════════════════════════════════════════ */
+function PromotionsPage({ onAddCart, onToggleWish, wishlist, onQuickView }) {
+  const saleItems = PRODUCTS.filter(p => p.tag === 'Sale');
+  const [time, setTime] = useState({ d:9, h:14, m:32, s:47 });
+  useEffect(() => {
+    const t = setInterval(() => setTime(prev => {
+      let {d,h,m,s} = prev;
+      s--; if(s<0){s=59;m--;} if(m<0){m=59;h--;} if(h<0){h=23;d--;} if(d<0){d=0;h=0;m=0;s=0;}
+      return {d,h,m,s};
+    }), 1000);
+    return () => clearInterval(t);
+  }, []);
+  const pad = n => String(n).padStart(2,'0');
+
+  return (
+    <div className="page-enter" style={{ paddingTop: 68 }}>
+      {/* Hero */}
+      <section style={{ background:'linear-gradient(135deg, var(--pink) 0%, #ff8fa3 50%, #ffb3c6 100%)', padding:'80px 24px', textAlign:'center', position:'relative', overflow:'hidden' }}>
+        <div style={{ position:'absolute', inset:0, background:'url("data:image/svg+xml,%3Csvg width=\'40\' height=\'40\' viewBox=\'0 0 40 40\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Ccircle cx=\'20\' cy=\'20\' r=\'2\' fill=\'rgba(255,255,255,0.15)\'/%3E%3C/svg%3E")', pointerEvents:'none' }} />
+        <div style={{ position:'relative', zIndex:1, maxWidth:700, margin:'0 auto' }}>
+          <div style={{ display:'inline-block', background:'rgba(255,255,255,0.2)', borderRadius:20, padding:'6px 18px', marginBottom:20, color:'white', fontWeight:700, fontSize:12, letterSpacing:2 }}>LIMITED TIME OFFERS</div>
+          <h1 style={{ fontFamily:'var(--font-serif)', fontSize:'clamp(36px,6vw,64px)', fontWeight:700, color:'white', marginBottom:16, lineHeight:1.1 }}>Spring Sale<br/>Up to 30% Off</h1>
+          <p style={{ color:'rgba(255,255,255,0.85)', fontSize:16, marginBottom:36 }}>Ends April 30, 2026 — Don't miss out!</p>
+          {/* Countdown */}
+          <div style={{ display:'flex', justifyContent:'center', gap:12, flexWrap:'wrap' }}>
+            {[['Days', time.d],['Hours', time.h],['Mins', time.m],['Secs', time.s]].map(([l,v]) => (
+              <div key={l} style={{ background:'rgba(255,255,255,0.2)', backdropFilter:'blur(8px)', borderRadius:16, padding:'20px 24px', minWidth:80, textAlign:'center' }}>
+                <div style={{ fontFamily:'var(--font-serif)', fontSize:36, fontWeight:700, color:'white', lineHeight:1 }}>{pad(v)}</div>
+                <div style={{ color:'rgba(255,255,255,0.8)', fontSize:11, fontWeight:600, letterSpacing:1, marginTop:4 }}>{l}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Promo codes */}
+      <section style={{ padding:'60px 24px', background:'var(--white)' }}>
+        <div style={{ maxWidth:1280, margin:'0 auto' }}>
+          <div style={{ textAlign:'center', marginBottom:36 }}>
+            <h2 style={{ fontFamily:'var(--font-serif)', fontSize:32, fontWeight:700, color:'var(--dark)', marginBottom:8 }}>Exclusive Codes</h2>
+            <p style={{ color:'var(--gray)', fontSize:14 }}>Apply these at checkout to save more</p>
+          </div>
+          <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(260px, 1fr))', gap:16 }}>
+            {PROMOS.map(p => (
+              <div key={p.id} style={{ background: p.bg, color: p.color, borderRadius:20, padding:'28px 24px', position:'relative', overflow:'hidden', boxShadow:'var(--shadow)' }}>
+                <div style={{ position:'absolute', right:-20, top:-20, width:100, height:100, borderRadius:'50%', background: typeof p.bg === 'string' && p.bg.startsWith('#') ? 'rgba(255,255,255,0.1)' : 'rgba(255,77,109,0.06)' }} />
+                <div style={{ fontSize:12, opacity:0.7, fontWeight:600, letterSpacing:1, marginBottom:8 }}>PROMO CODE</div>
+                <div style={{ fontFamily:'var(--font-serif)', fontSize:24, fontWeight:700, marginBottom:6 }}>{p.label}</div>
+                <div style={{ fontSize:13, opacity:0.75, marginBottom:16 }}>{p.desc}</div>
+                <div style={{ background:'rgba(255,255,255,0.2)', borderRadius:12, padding:'9px 16px', fontWeight:800, fontSize:16, letterSpacing:1, display:'inline-block', border:'1.5px dashed rgba(255,255,255,0.5)', cursor:'pointer' }}
+                  onClick={() => navigator.clipboard?.writeText(p.id).catch(()=>{})}>{p.id} — tap to copy</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Sale products */}
+      <section style={{ padding:'20px 24px 80px', background:'var(--pink-light)' }}>
+        <div style={{ maxWidth:1280, margin:'0 auto' }}>
+          <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-end', marginBottom:40 }}>
+            <div>
+              <div style={{ fontSize:12, color:'var(--pink)', fontWeight:700, letterSpacing:2, textTransform:'uppercase', marginBottom:8 }}>On Sale Now</div>
+              <h2 style={{ fontFamily:'var(--font-serif)', fontSize:'clamp(28px,4vw,40px)', fontWeight:700, color:'var(--dark)' }}>Sale Items</h2>
+            </div>
+            <span style={{ background:'var(--pink)', color:'white', borderRadius:20, padding:'6px 16px', fontSize:12, fontWeight:700 }}>{saleItems.length} Items</span>
+          </div>
+          <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill, minmax(260px, 1fr))', gap:24 }}>
+            {saleItems.map(p => <ProductCard key={p.id} product={p} onAddCart={onAddCart} onToggleWish={onToggleWish} isWished={wishlist.includes(p.id)} onQuickView={onQuickView} />)}
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════════
+   CART PAGE
+═══════════════════════════════════════════════ */
+function CartPage({ cart, setCart, setPage }) {
+  const subtotal = cart.reduce((s,i) => s + i.price * i.qty, 0);
+  const shipping = subtotal > 75 ? 0 : 8.99;
+  const total = subtotal + shipping;
+  const updateQty = (id, delta) => setCart(c => c.map(i => i.id===id ? {...i, qty: Math.max(1, i.qty+delta)} : i));
+  const remove = (id) => setCart(c => c.filter(i => i.id!==id));
+
+  return (
+    <div className="page-enter" style={{ paddingTop: 68, minHeight: '80vh' }}>
+      <div style={{ background:'var(--pink-light)', padding:'50px 24px 40px', borderBottom:'1px solid var(--pink-pale)' }}>
+        <div style={{ maxWidth:1280, margin:'0 auto' }}>
+          <h1 style={{ fontFamily:'var(--font-serif)', fontSize:'clamp(32px,5vw,52px)', fontWeight:700, color:'var(--dark)' }}>Your Cart</h1>
+          <div style={{ color:'var(--gray)', fontSize:14, marginTop:4 }}>{cart.length} {cart.length===1?'item':'items'}</div>
+        </div>
+      </div>
+      <div style={{ maxWidth:1280, margin:'0 auto', padding:'40px 24px' }}>
+        {cart.length === 0 ? (
+          <div style={{ textAlign:'center', padding:'80px 0' }}>
+            <div style={{ fontSize:60, marginBottom:16 }}>🛍️</div>
+            <h2 style={{ fontFamily:'var(--font-serif)', fontSize:28, color:'var(--dark)', marginBottom:12 }}>Your cart is empty</h2>
+            <p style={{ color:'var(--gray)', marginBottom:28 }}>Discover our beautiful collection and find something you love.</p>
+            <button onClick={() => setPage('products')} style={{ background:'var(--pink)', color:'white', border:'none', borderRadius:24, padding:'14px 32px', fontWeight:700, fontSize:15, cursor:'pointer' }}>Shop Now</button>
+          </div>
+        ) : (
+          <div style={{ display:'grid', gridTemplateColumns:'1fr min(380px,100%)', gap:36, alignItems:'start', flexWrap:'wrap' }}>
+            {/* Items */}
+            <div style={{ display:'flex', flexDirection:'column', gap:16 }}>
+              {cart.map(item => (
+                <div key={item.id} style={{ background:'white', borderRadius:'var(--radius)', padding:'20px', display:'flex', gap:16, alignItems:'center', boxShadow:'var(--shadow)' }}>
+                  <ProductImg product={item} style={{ width:80, height:100, flexShrink:0, borderRadius:12, aspectRatio:'auto' }} />
+                  <div style={{ flex:1, minWidth:0 }}>
+                    <div style={{ fontSize:11, color:'var(--pink)', fontWeight:600, letterSpacing:1, textTransform:'uppercase' }}>{item.cat}</div>
+                    <div style={{ fontFamily:'var(--font-serif)', fontSize:16, fontWeight:600, marginBottom:4, lineHeight:1.3 }}>{item.name}</div>
+                    <div style={{ fontSize:16, fontWeight:700, color:'var(--pink)', marginBottom:12 }}>{fmtPrice(item.price)}</div>
+                    <div style={{ display:'flex', alignItems:'center', gap:12 }}>
+                      <div style={{ display:'flex', alignItems:'center', gap:0, border:'1.5px solid var(--pink-pale)', borderRadius:20, overflow:'hidden' }}>
+                        <button onClick={() => updateQty(item.id, -1)} style={{ width:32, height:32, background:'none', border:'none', cursor:'pointer', fontSize:16, color:'var(--dark)', display:'flex', alignItems:'center', justifyContent:'center' }}>−</button>
+                        <span style={{ width:32, textAlign:'center', fontSize:14, fontWeight:600 }}>{item.qty}</span>
+                        <button onClick={() => updateQty(item.id, 1)} style={{ width:32, height:32, background:'none', border:'none', cursor:'pointer', fontSize:16, color:'var(--dark)', display:'flex', alignItems:'center', justifyContent:'center' }}>+</button>
+                      </div>
+                      <button onClick={() => remove(item.id)} style={{ background:'none', border:'none', color:'var(--gray)', fontSize:12, cursor:'pointer', textDecoration:'underline' }}>Remove</button>
+                    </div>
+                  </div>
+                  <div style={{ fontFamily:'var(--font-serif)', fontWeight:700, fontSize:18, color:'var(--dark)', flexShrink:0 }}>{fmtPrice(item.price * item.qty)}</div>
+                </div>
+              ))}
+            </div>
+            {/* Summary */}
+            <div style={{ background:'white', borderRadius:'var(--radius)', padding:'28px', boxShadow:'var(--shadow)', position:'sticky', top:90 }}>
+              <h3 style={{ fontFamily:'var(--font-serif)', fontSize:22, fontWeight:700, marginBottom:24 }}>Order Summary</h3>
+              <div style={{ display:'flex', flexDirection:'column', gap:12, marginBottom:20 }}>
+                <div style={{ display:'flex', justifyContent:'space-between', fontSize:14, color:'var(--gray)' }}>
+                  <span>Subtotal ({cart.reduce((s,i)=>s+i.qty,0)} items)</span>
+                  <span>{fmtPrice(subtotal)}</span>
+                </div>
+                <div style={{ display:'flex', justifyContent:'space-between', fontSize:14, color:'var(--gray)' }}>
+                  <span>Shipping</span>
+                  <span style={{ color: shipping===0 ? 'green' : 'var(--dark)' }}>{shipping===0 ? 'FREE' : fmtPrice(shipping)}</span>
+                </div>
+                {shipping > 0 && <div style={{ fontSize:12, color:'var(--pink)', background:'var(--pink-light)', padding:'8px 12px', borderRadius:8 }}>Add {fmtPrice(75-subtotal)} more for free shipping!</div>}
+              </div>
+              <div style={{ borderTop:'1px solid var(--pink-pale)', paddingTop:16, marginBottom:24, display:'flex', justifyContent:'space-between', fontWeight:700, fontSize:18 }}>
+                <span>Total</span>
+                <span style={{ color:'var(--pink)', fontFamily:'var(--font-serif)' }}>{fmtPrice(total)}</span>
+              </div>
+              {/* Promo code */}
+              <div style={{ display:'flex', gap:8, marginBottom:20 }}>
+                <input placeholder="Promo code" style={{ flex:1, background:'var(--gray-light)', borderRadius:12, padding:'10px 14px', fontSize:13, color:'var(--dark)', border:'none' }} />
+                <button style={{ background:'var(--dark)', color:'white', border:'none', borderRadius:12, padding:'10px 16px', fontWeight:600, fontSize:13, cursor:'pointer' }}>Apply</button>
+              </div>
+              <button onClick={() => setPage('checkout')} style={{ width:'100%', background:'var(--pink)', color:'white', border:'none', borderRadius:24, padding:'15px', fontWeight:700, fontSize:15, cursor:'pointer', transition:'var(--transition)', marginBottom:12 }}
+                onMouseEnter={e => e.currentTarget.style.background='var(--pink-deep)'}
+                onMouseLeave={e => e.currentTarget.style.background='var(--pink)'}>
+                Proceed to Checkout →
+              </button>
+              <button onClick={() => setPage('products')} style={{ width:'100%', background:'none', color:'var(--gray)', border:'1.5px solid var(--pink-pale)', borderRadius:24, padding:'12px', fontWeight:600, fontSize:14, cursor:'pointer' }}>
+                Continue Shopping
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════════
+   CHECKOUT PAGE
+═══════════════════════════════════════════════ */
+function CheckoutPage({ cart, setCart, setPage }) {
+  const [step, setStep] = useState(0); // 0=info, 1=shipping, 2=payment, 3=confirm
+  const [form, setForm] = useState({ fname:'', lname:'', email:'', phone:'', address:'', city:'', zip:'', country:'US', card:'', expiry:'', cvv:'' });
+  const total = cart.reduce((s,i)=>s+i.price*i.qty,0) + (cart.reduce((s,i)=>s+i.price*i.qty,0)>75?0:8.99);
+  const update = (k,v) => setForm(f=>({...f,[k]:v}));
+  const steps = ['Contact','Shipping','Payment','Confirm'];
+
+  const handleOrder = () => {
+    setStep(3);
+    setCart([]);
+  };
+
+  if (step === 3) return (
+    <div className="page-enter" style={{ paddingTop:68, minHeight:'80vh', display:'flex', alignItems:'center', justifyContent:'center', padding:'40px 24px' }}>
+      <div style={{ textAlign:'center', maxWidth:500 }}>
+        <div style={{ width:80, height:80, borderRadius:'50%', background:'var(--pink)', color:'white', display:'flex', alignItems:'center', justifyContent:'center', fontSize:36, margin:'0 auto 24px', boxShadow:'0 8px 32px rgba(255,77,109,0.3)' }}>✓</div>
+        <h1 style={{ fontFamily:'var(--font-serif)', fontSize:36, fontWeight:700, color:'var(--dark)', marginBottom:12 }}>Order Confirmed!</h1>
+        <p style={{ color:'var(--gray)', fontSize:15, lineHeight:1.8, marginBottom:8 }}>Thank you for shopping with Smile Fashion! 💕</p>
+        <p style={{ color:'var(--gray)', fontSize:14, marginBottom:32 }}>Your order <strong>#SF{Math.floor(Math.random()*90000+10000)}</strong> has been placed. A confirmation email will be sent to <strong>{form.email || 'your inbox'}</strong>.</p>
+        <button onClick={() => setPage('home')} style={{ background:'var(--pink)', color:'white', border:'none', borderRadius:24, padding:'14px 32px', fontWeight:700, fontSize:15, cursor:'pointer' }}>Back to Home</button>
+      </div>
+    </div>
+  );
+
+  const inp = (label, key, placeholder, type='text', col=1) => (
+    <div style={{ gridColumn: col === 2 ? 'span 2' : undefined }}>
+      <label style={{ display:'block', fontSize:12, fontWeight:600, color:'var(--dark)', marginBottom:6, letterSpacing:0.5 }}>{label}</label>
+      <input type={type} value={form[key]} onChange={e=>update(key,e.target.value)} placeholder={placeholder}
+        style={{ width:'100%', background:'var(--gray-light)', border:'1.5px solid var(--pink-pale)', borderRadius:12, padding:'12px 16px', fontSize:14, color:'var(--dark)', outline:'none', transition:'var(--transition)' }}
+        onFocus={e => e.currentTarget.style.borderColor='var(--pink)'}
+        onBlur={e => e.currentTarget.style.borderColor='var(--pink-pale)'} />
+    </div>
+  );
+
+  return (
+    <div className="page-enter" style={{ paddingTop:68, minHeight:'80vh', background:'var(--pink-light)' }}>
+      <div style={{ maxWidth:900, margin:'0 auto', padding:'48px 24px' }}>
+        <h1 style={{ fontFamily:'var(--font-serif)', fontSize:36, fontWeight:700, color:'var(--dark)', marginBottom:8 }}>Checkout</h1>
+        {/* Steps */}
+        <div style={{ display:'flex', alignItems:'center', gap:0, marginBottom:40 }}>
+          {steps.map((s,i) => (
+            <React.Fragment key={s}>
+              <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+                <div style={{ width:28, height:28, borderRadius:'50%', background: i<=step ? 'var(--pink)' : 'var(--pink-pale)', color: i<=step ? 'white' : 'var(--gray)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:12, fontWeight:700, flexShrink:0 }}>{i < step ? '✓' : i+1}</div>
+                <span style={{ fontSize:13, fontWeight: i===step ? 700 : 400, color: i===step ? 'var(--dark)' : 'var(--gray)' }}>{s}</span>
+              </div>
+              {i < steps.length-1 && <div style={{ flex:1, height:1, background: i < step ? 'var(--pink)' : 'var(--pink-pale)', margin:'0 12px', minWidth:20 }} />}
+            </React.Fragment>
+          ))}
+        </div>
+
+        <div style={{ display:'grid', gridTemplateColumns:'1fr min(340px,100%)', gap:28, alignItems:'start' }}>
+          {/* Form */}
+          <div style={{ background:'white', borderRadius:'var(--radius)', padding:'32px', boxShadow:'var(--shadow)' }}>
+            {step === 0 && (
+              <div>
+                <h3 style={{ fontFamily:'var(--font-serif)', fontSize:22, fontWeight:700, marginBottom:24 }}>Contact Information</h3>
+                <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:16 }}>
+                  {inp('First Name','fname','Jane')}
+                  {inp('Last Name','lname','Doe')}
+                  {inp('Email','email','jane@example.com','email',2)}
+                  {inp('Phone','phone','+1 (555) 000-0000','tel',2)}
+                </div>
+              </div>
+            )}
+            {step === 1 && (
+              <div>
+                <h3 style={{ fontFamily:'var(--font-serif)', fontSize:22, fontWeight:700, marginBottom:24 }}>Shipping Address</h3>
+                <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:16 }}>
+                  {inp('Street Address','address','123 Main Street',undefined,2)}
+                  {inp('City','city','New York')}
+                  {inp('ZIP / Postal','zip','10001')}
+                  <div style={{ gridColumn:'span 2' }}>
+                    <label style={{ display:'block', fontSize:12, fontWeight:600, color:'var(--dark)', marginBottom:6 }}>Country</label>
+                    <select value={form.country} onChange={e=>update('country',e.target.value)} style={{ width:'100%', background:'var(--gray-light)', border:'1.5px solid var(--pink-pale)', borderRadius:12, padding:'12px 16px', fontSize:14, color:'var(--dark)' }}>
+                      {['US','UK','CA','AU','FR','DE','JP','SG'].map(c => <option key={c}>{c}</option>)}
+                    </select>
+                  </div>
+                </div>
+              </div>
+            )}
+            {step === 2 && (
+              <div>
+                <h3 style={{ fontFamily:'var(--font-serif)', fontSize:22, fontWeight:700, marginBottom:24 }}>Payment Details</h3>
+                <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:16 }}>
+                  {inp('Card Number','card','1234 5678 9012 3456',undefined,2)}
+                  {inp('Expiry','expiry','MM / YY')}
+                  {inp('CVV','cvv','123')}
+                </div>
+                <div style={{ display:'flex', gap:12, marginTop:20 }}>
+                  {['💳 Visa','💳 Mastercard','💳 Amex','🍎 Apple Pay'].map(m => (
+                    <div key={m} style={{ fontSize:12, color:'var(--gray)', background:'var(--gray-light)', borderRadius:8, padding:'6px 12px' }}>{m}</div>
+                  ))}
+                </div>
+              </div>
+            )}
+            <div style={{ display:'flex', gap:12, marginTop:28 }}>
+              {step > 0 && <button onClick={() => setStep(s=>s-1)} style={{ padding:'12px 24px', borderRadius:20, border:'1.5px solid var(--pink-pale)', background:'none', color:'var(--dark)', fontWeight:600, fontSize:14, cursor:'pointer' }}>← Back</button>}
+              {step < 2
+                ? <button onClick={() => setStep(s=>s+1)} style={{ flex:1, background:'var(--pink)', color:'white', border:'none', borderRadius:20, padding:'12px 24px', fontWeight:700, fontSize:14, cursor:'pointer' }}>Continue →</button>
+                : <button onClick={handleOrder} style={{ flex:1, background:'var(--pink)', color:'white', border:'none', borderRadius:20, padding:'12px 24px', fontWeight:700, fontSize:14, cursor:'pointer' }}>Place Order — {fmtPrice(total)}</button>
+              }
+            </div>
+          </div>
+          {/* Cart summary */}
+          <div style={{ background:'white', borderRadius:'var(--radius)', padding:'24px', boxShadow:'var(--shadow)' }}>
+            <h4 style={{ fontFamily:'var(--font-serif)', fontSize:18, fontWeight:700, marginBottom:16 }}>Order ({cart.length} items)</h4>
+            <div style={{ display:'flex', flexDirection:'column', gap:12, marginBottom:16 }}>
+              {cart.map(i => (
+                <div key={i.id} style={{ display:'flex', gap:10, alignItems:'center' }}>
+                  <ProductImg product={i} style={{ width:44, height:56, flexShrink:0, borderRadius:8, aspectRatio:'auto' }} />
+                  <div style={{ flex:1, minWidth:0 }}>
+                    <div style={{ fontSize:12, fontWeight:600, lineHeight:1.3, color:'var(--dark)' }}>{i.name}</div>
+                    <div style={{ fontSize:11, color:'var(--gray)' }}>Qty: {i.qty}</div>
+                  </div>
+                  <div style={{ fontSize:13, fontWeight:700, color:'var(--pink)', flexShrink:0 }}>{fmtPrice(i.price*i.qty)}</div>
+                </div>
+              ))}
+            </div>
+            <div style={{ borderTop:'1px solid var(--pink-pale)', paddingTop:12, display:'flex', flexDirection:'column', gap:8 }}>
+              <div style={{ display:'flex', justifyContent:'space-between', fontSize:13, color:'var(--gray)' }}>
+                <span>Subtotal</span><span>{fmtPrice(cart.reduce((s,i)=>s+i.price*i.qty,0))}</span>
+              </div>
+              <div style={{ display:'flex', justifyContent:'space-between', fontSize:13, color:'var(--gray)' }}>
+                <span>Shipping</span><span style={{ color:'green' }}>{cart.reduce((s,i)=>s+i.price*i.qty,0)>75?'FREE':fmtPrice(8.99)}</span>
+              </div>
+              <div style={{ display:'flex', justifyContent:'space-between', fontWeight:700, fontSize:16, marginTop:4 }}>
+                <span>Total</span><span style={{ color:'var(--pink)', fontFamily:'var(--font-serif)' }}>{fmtPrice(total)}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════════
+   ABOUT PAGE
+═══════════════════════════════════════════════ */
+function AboutPage({ setPage }) {
+  const team = [
+    { name:'Narin K.', role:'Founder & Creative Director', init:'N' },
+    { name:'Aisha M.', role:'Head of Styling',              init:'A' },
+    { name:'Priya L.', role:'Product Curation',             init:'P' },
+    { name:'Yuki S.',  role:'Customer Experience',          init:'Y' },
+  ];
+  return (
+    <div className="page-enter" style={{ paddingTop:68 }}>
+      {/* Hero */}
+      <section style={{ background:'linear-gradient(135deg, var(--pink-light) 0%, var(--white) 100%)', padding:'80px 24px', display:'flex', justifyContent:'center' }}>
+        <div style={{ maxWidth:700, textAlign:'center' }}>
+          <img src="uploads/logo-1776673487937.jpeg" alt="" style={{ width:100, height:100, borderRadius:'50%', objectFit:'cover', marginBottom:24, border:'4px solid var(--pink-mid)' }} />
+          <h1 style={{ fontFamily:'var(--font-serif)', fontSize:'clamp(36px,5vw,60px)', fontWeight:700, color:'var(--dark)', marginBottom:16 }}>Our Story</h1>
+          <p style={{ fontSize:17, lineHeight:1.9, color:'var(--gray)' }}>Smile Fashion was born from a simple belief: fashion should be joyful. We curate every piece with care — selecting styles that flatter, fabrics that feel beautiful, and prices that don't break the bank.</p>
+        </div>
+      </section>
+
+      {/* Values */}
+      <section style={{ padding:'80px 24px', background:'var(--white)' }}>
+        <div style={{ maxWidth:1100, margin:'0 auto' }}>
+          <div style={{ textAlign:'center', marginBottom:48 }}>
+            <div style={{ fontSize:12, color:'var(--pink)', fontWeight:700, letterSpacing:2, textTransform:'uppercase', marginBottom:8 }}>What We Stand For</div>
+            <h2 style={{ fontFamily:'var(--font-serif)', fontSize:36, fontWeight:700, color:'var(--dark)' }}>Our Values</h2>
+          </div>
+          <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(220px,1fr))', gap:24 }}>
+            {[
+              { icon:'💕', title:'Curated with Love', text:'Every item is personally selected by our team of stylists for quality, fit and timeless appeal.' },
+              { icon:'🌸', title:'Sustainable Fashion', text:'We partner with ethical manufacturers and prioritize eco-friendly packaging in every order.' },
+              { icon:'✨', title:'Inclusive Sizing', text:'Fashion is for everyone. We offer a wide range of sizes to ensure every body finds its perfect fit.' },
+              { icon:'🎀', title:'Exceptional Service', text:'From easy returns to personal styling advice, we are here to make shopping effortlessly delightful.' },
+            ].map(v => (
+              <div key={v.title} style={{ background:'var(--pink-light)', borderRadius:'var(--radius)', padding:'32px 24px', textAlign:'center', border:'1px solid var(--pink-pale)', transition:'var(--transition)' }}
+                onMouseEnter={e => { e.currentTarget.style.transform='translateY(-4px)'; e.currentTarget.style.boxShadow='var(--shadow-hover)'; }}
+                onMouseLeave={e => { e.currentTarget.style.transform='none'; e.currentTarget.style.boxShadow='none'; }}>
+                <div style={{ fontSize:36, marginBottom:16 }}>{v.icon}</div>
+                <h3 style={{ fontFamily:'var(--font-serif)', fontSize:20, fontWeight:700, color:'var(--dark)', marginBottom:10 }}>{v.title}</h3>
+                <p style={{ fontSize:13, color:'var(--gray)', lineHeight:1.7 }}>{v.text}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Team */}
+      <section style={{ padding:'60px 24px 80px', background:'var(--pink-light)' }}>
+        <div style={{ maxWidth:900, margin:'0 auto' }}>
+          <div style={{ textAlign:'center', marginBottom:48 }}>
+            <div style={{ fontSize:12, color:'var(--pink)', fontWeight:700, letterSpacing:2, textTransform:'uppercase', marginBottom:8 }}>Meet Us</div>
+            <h2 style={{ fontFamily:'var(--font-serif)', fontSize:36, fontWeight:700, color:'var(--dark)' }}>The Team</h2>
+          </div>
+          <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(180px,1fr))', gap:24 }}>
+            {team.map(m => (
+              <div key={m.name} style={{ background:'white', borderRadius:'var(--radius)', padding:'28px 20px', textAlign:'center', boxShadow:'var(--shadow)', transition:'var(--transition)' }}
+                onMouseEnter={e => e.currentTarget.style.transform='translateY(-4px)'}
+                onMouseLeave={e => e.currentTarget.style.transform='none'}>
+                <div style={{ width:70, height:70, borderRadius:'50%', background:'linear-gradient(135deg, var(--pink) 0%, #ffb3c6 100%)', color:'white', display:'flex', alignItems:'center', justifyContent:'center', fontSize:26, fontFamily:'var(--font-serif)', fontWeight:700, margin:'0 auto 16px' }}>{m.init}</div>
+                <div style={{ fontWeight:700, fontSize:15, color:'var(--dark)', marginBottom:4 }}>{m.name}</div>
+                <div style={{ fontSize:12, color:'var(--gray)' }}>{m.role}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* CTA */}
+      <section style={{ padding:'60px 24px', background:'var(--white)', textAlign:'center' }}>
+        <div style={{ maxWidth:500, margin:'0 auto' }}>
+          <h2 style={{ fontFamily:'var(--font-serif)', fontSize:32, fontWeight:700, color:'var(--dark)', marginBottom:12 }}>Ready to Find Your Style?</h2>
+          <p style={{ color:'var(--gray)', fontSize:14, marginBottom:24 }}>Browse our curated collection and discover fashion that makes you smile.</p>
+          <button onClick={() => setPage('products')} style={{ background:'var(--pink)', color:'white', border:'none', borderRadius:24, padding:'14px 32px', fontWeight:700, fontSize:15, cursor:'pointer', transition:'var(--transition)' }}
+            onMouseEnter={e => e.currentTarget.style.background='var(--pink-deep)'}
+            onMouseLeave={e => e.currentTarget.style.background='var(--pink)'}>
+            Shop the Collection
+          </button>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════════
+   CONTACT PAGE
+═══════════════════════════════════════════════ */
+function ContactPage() {
+  const [sent, setSent] = useState(false);
+  const [form, setForm] = useState({ name:'', email:'', subject:'', message:'' });
+  const update = (k,v) => setForm(f=>({...f,[k]:v}));
+  const handle = (e) => { e.preventDefault(); setSent(true); };
+
+  return (
+    <div className="page-enter" style={{ paddingTop:68 }}>
+      <div style={{ background:'linear-gradient(135deg, var(--pink-light) 0%, var(--white) 100%)', padding:'60px 24px 40px', borderBottom:'1px solid var(--pink-pale)' }}>
+        <div style={{ maxWidth:1280, margin:'0 auto' }}>
+          <div style={{ fontSize:12, color:'var(--pink)', fontWeight:700, letterSpacing:2, textTransform:'uppercase', marginBottom:8 }}>Get in Touch</div>
+          <h1 style={{ fontFamily:'var(--font-serif)', fontSize:'clamp(32px,5vw,52px)', fontWeight:700, color:'var(--dark)' }}>Contact Us</h1>
+        </div>
+      </div>
+      <div style={{ maxWidth:1100, margin:'0 auto', padding:'60px 24px', display:'grid', gridTemplateColumns:'1fr 1fr', gap:60, flexWrap:'wrap' }}>
+        {/* Info */}
+        <div>
+          <h2 style={{ fontFamily:'var(--font-serif)', fontSize:26, fontWeight:700, color:'var(--dark)', marginBottom:16 }}>We'd love to hear from you</h2>
+          <p style={{ color:'var(--gray)', lineHeight:1.8, marginBottom:36, fontSize:14 }}>Whether you have a question about an order, need style advice, or just want to say hello — our team is here and happy to help.</p>
+          {[
+            { icon:'📍', label:'Address', val:'28 Blush Lane, Pinkborough, PK1 4SF' },
+            { icon:'📧', label:'Email', val:'hello@smilefashion.com' },
+            { icon:'📞', label:'Phone', val:'+1 (800) SMILE-11' },
+            { icon:'🕐', label:'Hours', val:'Mon–Fri: 9am–6pm EST' },
+          ].map(c => (
+            <div key={c.label} style={{ display:'flex', gap:16, marginBottom:24 }}>
+              <div style={{ width:44, height:44, borderRadius:'50%', background:'var(--pink-light)', border:'1px solid var(--pink-pale)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:18, flexShrink:0 }}>{c.icon}</div>
+              <div>
+                <div style={{ fontWeight:700, fontSize:13, color:'var(--dark)', marginBottom:2 }}>{c.label}</div>
+                <div style={{ color:'var(--gray)', fontSize:13 }}>{c.val}</div>
+              </div>
+            </div>
+          ))}
+          {/* Map placeholder */}
+          <div style={{ background:'repeating-linear-gradient(45deg,var(--pink-light),var(--pink-light) 10px,var(--pink-pale) 10px,var(--pink-pale) 20px)', borderRadius:'var(--radius)', height:180, display:'flex', alignItems:'center', justifyContent:'center', marginTop:24 }}>
+            <div style={{ textAlign:'center', color:'var(--gray)', fontFamily:'monospace', fontSize:11 }}>
+              <div style={{ fontSize:28, marginBottom:6 }}>🗺️</div>
+              map — 28 Blush Lane, Pinkborough
+            </div>
+          </div>
+        </div>
+        {/* Form */}
+        <div style={{ background:'white', borderRadius:'var(--radius)', padding:'36px', boxShadow:'var(--shadow)' }}>
+          {sent ? (
+            <div style={{ textAlign:'center', padding:'40px 0' }}>
+              <div style={{ fontSize:48, marginBottom:16 }}>💌</div>
+              <h3 style={{ fontFamily:'var(--font-serif)', fontSize:24, fontWeight:700, color:'var(--dark)', marginBottom:8 }}>Message Sent!</h3>
+              <p style={{ color:'var(--gray)', fontSize:14 }}>Thank you for reaching out! We'll get back to you within 24 hours.</p>
+            </div>
+          ) : (
+            <form onSubmit={handle} style={{ display:'flex', flexDirection:'column', gap:16 }}>
+              <h3 style={{ fontFamily:'var(--font-serif)', fontSize:22, fontWeight:700, marginBottom:4 }}>Send a Message</h3>
+              {[['Name','name','Your name'],['Email','email','your@email.com'],['Subject','subject','What can we help with?']].map(([l,k,p]) => (
+                <div key={k}>
+                  <label style={{ display:'block', fontSize:12, fontWeight:600, color:'var(--dark)', marginBottom:6 }}>{l}</label>
+                  <input value={form[k]} onChange={e=>update(k,e.target.value)} placeholder={p} required style={{ width:'100%', background:'var(--gray-light)', border:'1.5px solid var(--pink-pale)', borderRadius:12, padding:'11px 14px', fontSize:13, color:'var(--dark)', outline:'none', transition:'var(--transition)' }}
+                    onFocus={e=>e.currentTarget.style.borderColor='var(--pink)'}
+                    onBlur={e=>e.currentTarget.style.borderColor='var(--pink-pale)'} />
+                </div>
+              ))}
+              <div>
+                <label style={{ display:'block', fontSize:12, fontWeight:600, color:'var(--dark)', marginBottom:6 }}>Message</label>
+                <textarea value={form.message} onChange={e=>update('message',e.target.value)} placeholder="Tell us how we can help..." required rows={5} style={{ width:'100%', background:'var(--gray-light)', border:'1.5px solid var(--pink-pale)', borderRadius:12, padding:'11px 14px', fontSize:13, color:'var(--dark)', outline:'none', resize:'vertical', transition:'var(--transition)' }}
+                  onFocus={e=>e.currentTarget.style.borderColor='var(--pink)'}
+                  onBlur={e=>e.currentTarget.style.borderColor='var(--pink-pale)'} />
+              </div>
+              <button type="submit" style={{ background:'var(--pink)', color:'white', border:'none', borderRadius:24, padding:'14px', fontWeight:700, fontSize:14, cursor:'pointer', transition:'var(--transition)', marginTop:4 }}
+                onMouseEnter={e=>e.currentTarget.style.background='var(--pink-deep)'}
+                onMouseLeave={e=>e.currentTarget.style.background='var(--pink)'}>
+                Send Message →
+              </button>
+            </form>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════════
+   WISHLIST PAGE
+═══════════════════════════════════════════════ */
+function WishlistPage({ wishlist, onToggleWish, onAddCart, onQuickView, setPage }) {
+  const items = PRODUCTS.filter(p => wishlist.includes(p.id));
+  return (
+    <div className="page-enter" style={{ paddingTop:68, minHeight:'70vh' }}>
+      <div style={{ background:'var(--pink-light)', padding:'50px 24px 40px', borderBottom:'1px solid var(--pink-pale)' }}>
+        <div style={{ maxWidth:1280, margin:'0 auto' }}>
+          <h1 style={{ fontFamily:'var(--font-serif)', fontSize:'clamp(32px,5vw,52px)', fontWeight:700, color:'var(--dark)' }}>Wishlist <HeartIcon filled size={28} /></h1>
+          <div style={{ color:'var(--gray)', fontSize:14, marginTop:4 }}>{items.length} saved {items.length===1?'item':'items'}</div>
+        </div>
+      </div>
+      <div style={{ maxWidth:1280, margin:'0 auto', padding:'48px 24px' }}>
+        {items.length === 0 ? (
+          <div style={{ textAlign:'center', padding:'80px 0' }}>
+            <div style={{ fontSize:60, marginBottom:16 }}>💕</div>
+            <h2 style={{ fontFamily:'var(--font-serif)', fontSize:28, color:'var(--dark)', marginBottom:12 }}>Your wishlist is empty</h2>
+            <p style={{ color:'var(--gray)', marginBottom:28 }}>Save items you love and come back to them anytime.</p>
+            <button onClick={() => setPage('products')} style={{ background:'var(--pink)', color:'white', border:'none', borderRadius:24, padding:'14px 32px', fontWeight:700, fontSize:15, cursor:'pointer' }}>Browse Collection</button>
+          </div>
+        ) : (
+          <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill, minmax(260px, 1fr))', gap:24 }}>
+            {items.map(p => <ProductCard key={p.id} product={p} onAddCart={onAddCart} onToggleWish={onToggleWish} isWished={true} onQuickView={onQuickView} />)}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════════
+   TOAST
+═══════════════════════════════════════════════ */
+function Toast({ msg }) {
+  return msg ? <div className="toast"><span>✓</span>{msg}</div> : null;
+}
+
+/* ═══════════════════════════════════════════════
+   TWEAKS PANEL
+═══════════════════════════════════════════════ */
+const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
+  "primaryColor": "#ff6b9d",
+  "bgColor": "#fff0f3",
+  "darkMode": false,
+  "borderRadius": 16
+}/*EDITMODE-END*/;
+
+/* ═══════════════════════════════════════════════
+   APP
+═══════════════════════════════════════════════ */
+function App() {
+  const [page, setPage] = useLocalStorage('sf-page', 'home');
+  const [cart, setCart] = useLocalStorage('sf-cart', []);
+  const [wishlist, setWishlist] = useLocalStorage('sf-wish', []);
+  const [quickView, setQuickView] = useState(null);
+  const [toast, setToast] = useState('');
+  const [tweaks, setTweaks] = useState(TWEAK_DEFAULTS);
+  const [showTweaks, setShowTweaks] = useState(false);
+
+  const showToast = useCallback((msg) => { setToast(msg); setTimeout(() => setToast(''), 2600); }, []);
+
+  const addToCart = useCallback((product) => {
+    setCart(c => { const ex = c.find(i=>i.id===product.id); return ex ? c.map(i=>i.id===product.id?{...i,qty:i.qty+1}:i) : [...c, {...product, qty:1}]; });
+    showToast(`${product.name} added to cart`);
+  }, [setCart, showToast]);
+
+  const toggleWish = useCallback((id) => {
+    setWishlist(w => w.includes(id) ? w.filter(i=>i!==id) : [...w, id]);
+    const p = PRODUCTS.find(p=>p.id===id);
+    const wasWished = wishlist.includes(id);
+    showToast(wasWished ? `Removed from wishlist` : `${p.name} added to wishlist`);
+  }, [setWishlist, wishlist, showToast]);
+
+  // Tweaks protocol
+  useEffect(() => {
+    const handler = (e) => {
+      if (e.data?.type === '__activate_edit_mode') setShowTweaks(true);
+      if (e.data?.type === '__deactivate_edit_mode') setShowTweaks(false);
+    };
+    window.addEventListener('message', handler);
+    window.parent.postMessage({ type: '__edit_mode_available' }, '*');
+    return () => window.removeEventListener('message', handler);
+  }, []);
+
+  const applyTweak = (k, v) => {
+    const next = { ...tweaks, [k]: v };
+    setTweaks(next);
+    window.parent.postMessage({ type: '__edit_mode_set_keys', edits: next }, '*');
+    // Apply to CSS vars
+    if (k === 'primaryColor') { document.documentElement.style.setProperty('--pink', v); document.documentElement.style.setProperty('--pink-deep', v); }
+    if (k === 'bgColor') document.documentElement.style.setProperty('--pink-light', v);
+    if (k === 'borderRadius') document.documentElement.style.setProperty('--radius', v + 'px');
+  };
+  useEffect(() => {
+    document.documentElement.style.setProperty('--pink', tweaks.primaryColor);
+    document.documentElement.style.setProperty('--pink-light', tweaks.bgColor);
+    document.documentElement.style.setProperty('--radius', tweaks.borderRadius + 'px');
+  }, []);
+
+  const goPage = (p) => { setPage(p); window.scrollTo({top:0,behavior:'smooth'}); };
+
+  const sharedProps = { onAddCart: addToCart, onToggleWish: toggleWish, wishlist, onQuickView: setQuickView, setPage: goPage };
+
+  return (
+    <>
+      <style>{`
+        @media (max-width: 768px) {
+          .desktop-nav { display: none !important; }
+          .menu-btn { display: flex !important; }
+        }
+        @media (max-width: 640px) {
+          [style*="gridTemplateColumns: 1fr min(380px"] { grid-template-columns: 1fr !important; }
+          [style*="gridTemplateColumns: 1fr 1fr"] { grid-template-columns: 1fr !important; }
+          [style*="gridTemplateColumns: 1fr min(340px"] { grid-template-columns: 1fr !important; }
+          [style*="gridTemplateColumns: repeat(6"] { grid-template-columns: repeat(3, 1fr) !important; }
+          [style*="gridTemplateColumns: 1fr min(380px,100%)"] { grid-template-columns: 1fr !important; }
+          [style*="flex: 0 0 440px"] { flex: 1 1 100% !important; display: none !important; }
+        }
+      `}</style>
+
+      <Navbar page={page} setPage={goPage} cartCount={cart.reduce((s,i)=>s+i.qty,0)} wishCount={wishlist.length} />
+
+      <main>
+        {page === 'home'       && <HomePage       {...sharedProps} />}
+        {page === 'products'   && <ProductsPage   {...sharedProps} />}
+        {page === 'promotions' && <PromotionsPage  {...sharedProps} />}
+        {page === 'about'      && <AboutPage       setPage={goPage} />}
+        {page === 'contact'    && <ContactPage />}
+        {page === 'cart'       && <CartPage cart={cart} setCart={setCart} setPage={goPage} />}
+        {page === 'checkout'   && <CheckoutPage cart={cart} setCart={setCart} setPage={goPage} />}
+        {page === 'wishlist'   && <WishlistPage {...sharedProps} />}
+      </main>
+
+      <Footer setPage={goPage} />
+
+      {quickView && <QuickViewModal product={quickView} onClose={() => setQuickView(null)} onAddCart={addToCart} onToggleWish={toggleWish} isWished={wishlist.includes(quickView.id)} />}
+
+      <Toast msg={toast} />
+
+      {/* Tweaks Panel */}
+      {showTweaks && (
+        <div style={{ position:'fixed', bottom:24, right:24, zIndex:9998, background:'white', borderRadius:'var(--radius)', padding:'20px', boxShadow:'0 8px 48px rgba(26,6,8,0.18)', width:260, border:'1px solid var(--pink-pale)' }}>
+          <div style={{ fontWeight:700, fontSize:14, marginBottom:16, color:'var(--dark)', display:'flex', justifyContent:'space-between', alignItems:'center' }}>
+            Tweaks
+            <button onClick={() => setShowTweaks(false)} style={{ background:'none', border:'none', cursor:'pointer', color:'var(--gray)' }}><CloseIcon size={16} /></button>
+          </div>
+          <div style={{ display:'flex', flexDirection:'column', gap:14 }}>
+            <div>
+              <label style={{ fontSize:11, fontWeight:600, color:'var(--gray)', display:'block', marginBottom:6, letterSpacing:0.5 }}>ACCENT COLOR</label>
+              <div style={{ display:'flex', gap:8, flexWrap:'wrap' }}>
+                {['#ff4d6d','#e91e8c','#ff6b9d','#c2185b','#ff8a80'].map(c => (
+                  <button key={c} onClick={() => applyTweak('primaryColor', c)} style={{ width:28, height:28, borderRadius:'50%', background:c, border: tweaks.primaryColor===c ? '2px solid var(--dark)' : '2px solid transparent', cursor:'pointer', outline: tweaks.primaryColor===c ? '2px solid white' : 'none', outlineOffset:1 }} />
+                ))}
+              </div>
+            </div>
+            <div>
+              <label style={{ fontSize:11, fontWeight:600, color:'var(--gray)', display:'block', marginBottom:6, letterSpacing:0.5 }}>BACKGROUND TINT</label>
+              <div style={{ display:'flex', gap:8 }}>
+                {['#fff0f3','#fdf6ff','#f0f8ff','#f5fff0'].map(c => (
+                  <button key={c} onClick={() => applyTweak('bgColor', c)} style={{ width:28, height:28, borderRadius:8, background:c, border: tweaks.bgColor===c ? '2px solid var(--pink)' : '1px solid var(--pink-pale)', cursor:'pointer' }} />
+                ))}
+              </div>
+            </div>
+            <div>
+              <label style={{ fontSize:11, fontWeight:600, color:'var(--gray)', display:'block', marginBottom:6, letterSpacing:0.5 }}>CORNER RADIUS — {tweaks.borderRadius}px</label>
+              <input type="range" min={4} max={28} step={2} value={tweaks.borderRadius} onChange={e=>applyTweak('borderRadius', Number(e.target.value))} style={{ width:'100%', accentColor:'var(--pink)' }} />
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
